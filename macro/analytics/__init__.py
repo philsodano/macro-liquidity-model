@@ -14,7 +14,7 @@ SIGNAL_INPUTS = {
     "payrolls": ("PAYEMS",), "claims": ("ICSA",), "unemployment": ("UNRATE",), "quits": ("JTSQUL",),
     "real_wages": ("CES0500000003", "CPIAUCSL"), "real_spending": ("PCEC96",), "real_income": ("DSPIC96",),
     "saving": ("PSAVERT",), "delinq_DRCCLACBS": ("DRCCLACBS",), "delinq_DROCLACBS": ("DROCLACBS",),
-    "real_policy_rate": ("DFF", "PCEPILFE"), "market_path": ("DFF", "DGS1"), "fin_conditions": ("NFCI",),
+    "real_policy_rate": ("DFF", "PCEPILFE"), "market_path": ("DFF", "DGS1"),  # Kalshi freshness checked inside the signal "fin_conditions": ("NFCI",),
     "core_pce": ("PCEPILFE",), "expectations": ("T5YIFR",), "curve_recession": ("T10Y3M",), "sahm": ("SAHMREALTIME",),
     "equity_valuation": ("ERP_DAMODARAN",), "credit_valuation": ("BAA10Y",), "credit_momentum": ("BAMLH0A0HYM2",),
     "jobs_report": ("PAYEMS",), "core_cpi": ("CPILFESL",), "fed_path": ("FEDTARMDLR", "DGS1"),

@@ -14,6 +14,7 @@ refresh_days:
   ofr: 7
   nyfedpd: 1
   finra: 7
+  kalshi: 1
 # Extra days after an expected release before a series counts as stale.
 freshness_grace_days:
   D: 5

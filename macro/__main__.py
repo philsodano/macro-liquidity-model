@@ -55,6 +55,18 @@ def cmd_report(args) -> int:
     return 0
 
 
+def cmd_vintages(args) -> int:
+    """Backfill first-release history from ALFRED (no key) so historical runs see data as first published."""
+    from .sources.fred import first_release
+    store, reg = Store(), load_registry()
+    for sid in args.ids.split(","):
+        ind = reg[sid]
+        vals, seen = first_release(ind.source_id, args.start, date.today().isoformat())
+        n = store.write_history(sid, vals * ind.scale, seen)
+        print(f"{sid:<12} {len(vals):>5} first releases, {n} new vintage rows", flush=True)
+    return 0
+
+
 def cmd_all(args) -> int:
     args.ids, args.force = None, False
     cmd_refresh(args)
@@ -75,6 +87,10 @@ def main(argv=None) -> int:
     b.add_argument("--as-of", help="point-in-time run, YYYY-MM-DD (not saved to history)")
     b.add_argument("--no-research", action="store_true", help="skip lags/analogues/back-tests (faster)")
     b.set_defaults(func=cmd_build)
+    v = sub.add_parser("vintages", help="backfill first-release history from ALFRED")
+    v.add_argument("--ids", default="PAYEMS,UNRATE,INDPRO,PCEPILFE,CPILFESL,PCEC96,DSPIC96,RRSFS,M2SL,GDPC1")
+    v.add_argument("--start", default="2000-01-31")
+    v.set_defaults(func=cmd_vintages)
     rp = sub.add_parser("report", help="write the weekly report from site/snapshot.json")
     rp.set_defaults(func=cmd_report)
     a = sub.add_parser("all", help="refresh due data, build, write the report")

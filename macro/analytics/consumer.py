@@ -23,7 +23,7 @@ def jobs_report(ctx) -> Signal:
     if vint.exists() and len(p) > 2:
         log = pd.read_csv(vint)
         prior = p.index[-2]
-        first = log[log["obs_date"] == prior.strftime("%Y-%m-%d")]
+        first = log[log["obs_date"] == prior.strftime("%Y-%m-%d")].assign(_s=lambda d: pd.to_datetime(d["seen_at"])).sort_values("_s")
         if len(first) > 1:
             rev = float(p.iloc[-2] - first["value"].iloc[0])
             parts.append((0.2, rev / 50))

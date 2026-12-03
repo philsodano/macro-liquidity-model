@@ -58,14 +58,24 @@ def assess(ctx) -> dict:
     if effr is not None and ctx.has("DGS1") and ctx.has("DGS2"):
         y1, y2 = float(ctx.s("DGS1").iloc[-1]), float(ctx.s("DGS2").iloc[-1])
         n = cuts_priced(effr, y1)
+        k3 = ctx.summary("KALSHI_3M_EXP") if ctx.has("KALSHI_3M_EXP") else None
+        kn = ctx.summary("KALSHI_NEXT_HIKE") if ctx.has("KALSHI_NEXT_HIKE") else None
+        kc = ctx.summary("KALSHI_NEXT_CUT") if ctx.has("KALSHI_NEXT_CUT") else None
+        live = k3 and k3["freshness"] in ("fresh", "due")
         ctx.put("CUTS_PRICED", ((ctx.s("DFF") - ctx.s("DGS1")) / 0.25).dropna())
         verb = "cuts" if n > 0 else "hikes"
-        sig.append(Signal("market_path", "Rate path priced by markets", max(-2, min(2, n / 2)), kind="estimate",
-                          horizon="leading", group="policy",
-                          evidence=f"1-year yield {y1:.2f}% vs fed funds {effr:.2f}%: markets see the average policy rate "
-                                   f"over the next year {abs(effr - y1):.2f}pp {'lower' if n > 0 else 'higher'} "
-                                   f"(≈{abs(n):.1f} {verb} of 0.25% on average; rough — includes term premium). "
-                                   f"2-year yield {y2:.2f}%."))
+        bond_txt = (f"Bond-market estimate: 1-year yield {y1:.2f}% vs fed funds {effr:.2f}% (≈{abs(n):.1f} "
+                    f"{'cuts' if n > 0 else 'hikes'} on average; rough). 2-year yield {y2:.2f}%.")
+        if live:
+            nxt = next((d for d in ctx.settings.get("fomc_decisions", []) if d >= str(ctx.today)), "the next meeting")
+            sig.append(Signal("market_path", "Rate path priced by markets", max(-2, min(2, -k3["latest"] / 50)),
+                              kind="estimate", horizon="leading", group="policy",
+                              evidence=f"Prediction markets (Kalshi): {kn['latest']:.0f}% chance of a hike and {kc['latest']:.0f}% "
+                                       f"chance of a cut at the {nxt} meeting; about {k3['latest']:+.0f}bp expected over the "
+                                       f"next 3 meetings. " + bond_txt))
+        else:
+            sig.append(Signal("market_path", "Rate path priced by markets", max(-2, min(2, n / 2)), kind="estimate",
+                              horizon="leading", group="policy", evidence=bond_txt))
     dots = dot_plot(ctx)
     if dots and effr is not None and ctx.has("DGS1"):
         y1 = float(ctx.s("DGS1").iloc[-1])
@@ -125,5 +135,6 @@ def assess(ctx) -> dict:
             "real_rate": rr, "neutral_assumption": NEUTRAL_REAL,
             "summaries": [ctx.summary(x) for x in ("DFF", "DFEDTARU", "IORB", "SOFR", "DTB3", "DTB6", "DGS1", "DGS2",
                                                    "DFII5", "NFCI", "ANFCI", "ECBDFR", "BOE_RATE", "IRSTCI01JPM156N",
-                                                   "WRESBAL", "WSHOSHO", "QT_PACE")
+                                                   "WRESBAL", "WSHOSHO", "QT_PACE", "KALSHI_NEXT_HIKE", "KALSHI_NEXT_CUT",
+                                                   "KALSHI_3M_EXP", "FEDTARMDLR")
                           if x in ctx.registry]}

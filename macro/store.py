@@ -60,6 +60,7 @@ class Store:
                 return pd.Series(dtype=float, name=sid)
             v = pd.read_csv(vp)
             v = v[pd.to_datetime(v["seen_at"]) <= pd.Timestamp(as_of)]
+            v = v.assign(_s=pd.to_datetime(v["seen_at"])).sort_values("_s", kind="stable")
             v = v[pd.to_datetime(v["obs_date"]) <= pd.Timestamp(as_of)]
             v = v.drop_duplicates("obs_date", keep="last")
             s = pd.Series(v["value"].astype(float).values, index=pd.to_datetime(v["obs_date"]), name=sid)
@@ -69,6 +70,21 @@ class Store:
             return pd.Series(dtype=float, name=sid)
         df = pd.read_csv(p)
         return pd.Series(df["value"].astype(float).values, index=pd.to_datetime(df["obs_date"]), name=sid)
+
+    def write_history(self, sid: str, values: pd.Series, seen: pd.Series, origin: str = "alfred") -> int:
+        """Add past vintages (e.g. ALFRED first releases) to the log without touching current values."""
+        if values is None or values.empty:
+            return 0
+        vp = self._p("vintages", sid)
+        log = pd.read_csv(vp) if vp.exists() else pd.DataFrame(columns=["obs_date", "value", "seen_at", "origin"])
+        have = set(zip(log["obs_date"].astype(str), log["seen_at"].astype(str)))
+        rows = [{"obs_date": d.strftime("%Y-%m-%d"), "value": round(float(v), 8),
+                 "seen_at": pd.Timestamp(seen.loc[d]).strftime("%Y-%m-%d"), "origin": origin}
+                for d, v in values.dropna().items() if d in seen.index]
+        rows = [r for r in rows if (r["obs_date"], r["seen_at"]) not in have]
+        if rows:
+            pd.DataFrame(rows).to_csv(vp, mode="a", header=not vp.exists(), index=False)
+        return len(rows)
 
     def first_seen(self, sid: str) -> pd.Series:
         """Date each observation was first seen (release proxy)."""

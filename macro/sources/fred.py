@@ -48,3 +48,35 @@ def fetch_vintage(source_id: str, vintage_date: date) -> pd.Series:
     """Series as it was published on vintage_date (ALFRED)."""
     params = {"id": source_id, "vintage_date": pd.Timestamp(vintage_date).strftime("%Y-%m-%d")}
     return parse_csv(get(ALFRED, params=params).text)
+
+
+def parse_first_release(text: str, vintages: list[str]) -> tuple[pd.Series, pd.Series]:
+    """Multi-vintage ALFRED CSV (one column per vintage, oldest first) → first published value per observation,
+    and the vintage date it first appeared in."""
+    df = pd.read_csv(io.StringIO(text), dtype=str)
+    idx = pd.to_datetime(df.iloc[:, 0])
+    vals, seen = {}, {}
+    for i, d in enumerate(idx):
+        for j, v in enumerate(df.iloc[i, 1:].tolist()):
+            x = pd.to_numeric(v, errors="coerce")
+            if pd.notna(x):
+                vals[d], seen[d] = float(x), pd.Timestamp(vintages[j])
+                break
+    return pd.Series(vals, dtype=float).sort_index(), pd.Series(seen).sort_index()
+
+
+def first_release(source_id: str, start: str, end: str, chunk: int = 20) -> tuple[pd.Series, pd.Series]:
+    """First-release history from month-end ALFRED vintages (no API key). Values first seen in an earlier
+    vintage win; a revision published in the same month as the first release is not separated."""
+    dates = [d.strftime("%Y-%m-%d") for d in pd.date_range(start, end, freq="ME")]
+    vals, seen = pd.Series(dtype=float), pd.Series(dtype="datetime64[ns]")
+    for k in range(0, len(dates), chunk):
+        part = dates[k:k + chunk]
+        params = {"id": ",".join([source_id] * len(part)), "vintage_date": ",".join(part)}
+        try:
+            v, s = parse_first_release(get(ALFRED, params=params, retries=1).text, part)
+        except RuntimeError:
+            continue  # no vintages for this stretch (series history on ALFRED starts later)
+        new = v.index.difference(vals.index)
+        vals, seen = pd.concat([vals, v[new]]).sort_index(), pd.concat([seen, s[new]]).sort_index()
+    return vals, seen
