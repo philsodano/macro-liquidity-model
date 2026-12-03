@@ -652,8 +652,50 @@ function viewData(sn) {
   ];
 }
 
+function viewAbout(sn) {
+  const card = (title, ...kids) => h("div", { class: "card" }, h("h3", {}, title), ...kids);
+  const ul = items => h("ul", { class: "plain" }, items.map(x => h("li", {}, x)));
+  const pr = (sn.research && sn.research.principles) || [];
+  return [
+    sectionHead("About this monitor", "What it is, how it works, and the idea behind it — in plain words."),
+    card("What this is",
+      h("p", {}, "A weekly check-up on the US economy and markets, built around one question: is money flowing into the system or out of it? It pulls about 250 official data series (the Fed, the Treasury, government statistics, market prices), turns them into scores, and explains what they mean for the next 12–18 months."),
+      h("p", {}, "It is a thinking tool, not a buy or sell service. Every number shows where it came from and how fresh it is.")),
+    card("The big idea: follow the money",
+      h("p", {}, "Stanley Druckenmiller is one of the most successful investors of the last 40 years. His core idea is simple:"),
+      ul(["Money (\"liquidity\") moves markets more than most news does. When central banks and lenders pump money into the system, prices of stocks and other assets tend to rise. When they pull money out, prices tend to struggle.",
+          "What matters most is the direction and the speed of change, not the level. Money starting to flow in can matter more than a lot of money already being there.",
+          "Markets look ahead. Think about where the economy will be in 12–18 months, not where it is today.",
+          "Credit markets often crack first. Trouble in borrowing usually shows up before it appears in jobs or growth numbers.",
+          "The best opportunities come when what markets expect and what is likely to happen are far apart.",
+          "Central banks make mistakes, and their side effects create opportunities."]),
+      h("p", { class: "small muted" }, "Based on his public talks, including the January 2015 Lost Tree Club speech and his 2018 comments on Fed policy. Summarised in our words, not quotes.")),
+    card("Does the idea hold up? We tested it",
+      h("p", {}, "We checked each idea against decades of data instead of taking it on faith:"),
+      pr.length ? h("div", {}, pr.map(p => h("div", { class: "sig" }, h("div", { class: "nm" }, p.principle), pill(VERDICT, p.verdict), h("div", { class: "ev" }, firstSentence(p.plain))))) : h("p", { class: "empty" }, "Research results load with the weekly run."),
+      h("p", { class: "small muted" }, "Details are on the Research tab.")),
+    card("How the monitor works",
+      ul(["1. Collect: every week it downloads the latest official data and market prices.",
+          "2. Score: each series is compared with its own last 10 years. 0 means normal; +1 means unusually strong; −1 unusually weak.",
+          "3. Liquidity engine: six sources of money — the Fed, government spending, banks, private lenders, the rest of the world, and AI investment — are scored and combined into \"market liquidity\" (what moves prices) and \"economy liquidity\" (what moves jobs and growth).",
+          "4. Check everything else: jobs, inflation, the Fed, consumers, the business cycle, risk in markets, and who is borrowing too much.",
+          "5. Weigh the evidence: all signals feed three scenarios — good (bull), steady (base) and bad (bear) — with odds that add up to 100%.",
+          "6. Explain: the dashboard and a weekly report say what changed and where money seems to be moving."])),
+    card("How to use it",
+      ul(["Start with Overview: the current story, the scenario odds and what changed.",
+          "Watch the direction of market liquidity: turning up is usually good for stocks; turning down is a warning.",
+          "Look for disagreements: when markets and the data point different ways, that is often where the opportunity — or the risk — is.",
+          "Treat the odds as a summary of the evidence, not a prediction. Read the reasons behind them."])),
+    card("Limits to keep in mind",
+      ul(["No model predicts markets. History rhymes; it does not repeat.",
+          "Some data is old by the time it arrives (hedge fund filings are about 5 months behind).",
+          "Scores and weights are judgement calls, written down so they can be checked and changed.",
+          "Nothing here is investment advice."])),
+  ];
+}
+
 const VIEWS = { overview: viewOverview, "central-banks": viewCentralBanks, liquidity: viewLiquidity, consumer: viewConsumer, cycle: viewCycle,
-  inflation: viewInflation, markets: viewMarkets, outlook: viewOutlook, research: viewResearch, reports: viewReports, data: viewData };
+  inflation: viewInflation, markets: viewMarkets, outlook: viewOutlook, research: viewResearch, reports: viewReports, data: viewData, about: viewAbout };
 
 function route() {
   const id = (location.hash || "#overview").slice(1), view = VIEWS[id] ? id : "overview";

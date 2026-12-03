@@ -11,7 +11,7 @@ TEMPLATE = Path(__file__).parent / "templates" / "dashboard.html"
 TABS = [("overview", "Overview"), ("central-banks", "Central banks"), ("liquidity", "Liquidity engine"),
         ("consumer", "Consumer & jobs"), ("cycle", "Business cycle"), ("inflation", "Inflation"),
         ("markets", "Markets & risk"), ("outlook", "Outlook"), ("research", "Research"),
-        ("reports", "Weekly reports"), ("data", "Data & methods")]
+        ("reports", "Weekly reports"), ("data", "Data & methods"), ("about", "About this monitor")]
 
 
 def render_dashboard(snapshot: dict, reports: list[dict], out_dir: Path | None = None) -> Path:
